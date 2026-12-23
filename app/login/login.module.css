@@ -1,0 +1,21 @@
+.pageShell {
+  border: 6px solid red;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+  background-color: #f47c48;
+  background-image:
+    radial-gradient(at 0% 0%, #f47c48 0px, transparent 55%),
+    radial-gradient(at 100% 0%, #f7b05b 0px, transparent 55%),
+    radial-gradient(at 100% 100%, #2b363a 0px, transparent 60%),
+    radial-gradient(at 0% 100%, #3e5654 0px, transparent 55%),
+    radial-gradient(at 50% 50%, #f6f4ec 0px, transparent 65%);
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.cardSurface {
+  background: #ffffff;
+  border: 1px solid rgba(43, 54, 58, 0.14);
+  box-shadow: 0 24px 60px rgba(43, 54, 58, 0.24);
+}
