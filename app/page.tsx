@@ -167,6 +167,7 @@ export default function Home() {
       delivery_notes: "",
     },
   }); 
+  const [showVaultForm, setShowVaultForm] = useState(false);
   const [vaultSaved, setVaultSaved] = useState(false);
   const [savingVault, setSavingVault] = useState(false);
   const [vaultStatusMsg, setVaultStatusMsg] = useState<string | null>(null);
@@ -248,14 +249,16 @@ export default function Home() {
       return;
     }
     if (data) {
-      setVault({
+      const savedVault = {
         recipient_name: data.recipient_name || "",
         delivery_type: data.delivery_type || "collection_point",
         address_line_1: data.address_line_1 || "",
         city: data.city || "",
         postcode: data.postcode || "",
         delivery_notes: data.delivery_notes || "",
-      });
+      } satisfies PrivateVault;
+      setVault(savedVault);
+      setSavedAddresses((prev) => ({ ...prev, Home: savedVault }));
       setVaultSaved(true);
     }
   }, [user]);
@@ -371,8 +374,10 @@ export default function Home() {
       });
 
       if (error) throw error;
+      setSavedAddresses((prev) => ({ ...prev, [addressLabel]: { ...vault } }));
       setVaultSaved(true);
       setVaultStatusMsg("✓ Delivery Vault sealed & encrypted. Zero visibility to payers.");
+      setShowVaultForm(false);
     } catch (err) {
       console.error("Vault error:", err);
       setVaultStatusMsg("Could not save vault. Ensure private_vault SQL was run in Supabase.");
@@ -2095,141 +2100,242 @@ export default function Home() {
                     </div>
                   )}
 
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div className="flex flex-wrap gap-2">
-                      {(["Home", "Work", "Host / Visiting"] as const).map((label) => {
-                        const isActive = addressLabel === label;
-                        const isDefault = defaultAddressLabel === label;
-                        return (
-                          <button
-                            key={label}
-                            type="button"
-                            onClick={() => {
-                              setSavedAddresses((prev) => ({
-                                ...prev,
-                                [addressLabel]: vault,
-                              }));
-                              setAddressLabel(label);
-                              setVault({
-                                ...savedAddresses[label],
-                                recipient_name: savedAddresses[label]?.recipient_name || label,
-                              });
-                            }}
-                            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
-                              isActive
-                                ? "bg-[#23272A] text-[#F7F5F0] border-[#23272A]"
-                                : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
-                            }`}
-                          >
-                            {label}
-                            {isDefault ? " (Default)" : ""}
-                          </button>
-                        );
-                      })}
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-base font-bold text-stone-900">Your Delivery Addresses</h3>
+                        <p className="text-xs text-stone-500">
+                          Default destination:{" "}
+                          <span className="font-semibold text-stone-800">{defaultAddressLabel}</span>
+                        </p>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => setDefaultAddressLabel(addressLabel)}
-                        disabled={defaultAddressLabel === addressLabel}
-                        className="px-3 py-1.5 rounded-full text-xs font-semibold border border-stone-300 text-stone-700 disabled:opacity-50"
+                        onClick={() => {
+                          setAddressLabel("Home");
+                          setVault({
+                            recipient_name: "",
+                            delivery_type: "collection_point",
+                            address_line_1: "",
+                            city: "",
+                            postcode: "",
+                            delivery_notes: "",
+                          });
+                          setShowVaultForm(true);
+                        }}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#23272A] text-[#F7F5F0] hover:opacity-95"
                       >
-                        {defaultAddressLabel === addressLabel ? "Default selected" : "Set as Default"}
+                        + Add a new address
                       </button>
                     </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
-                        Recipient Name (For Parcel Label Only)
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. N. Mweene"
-                        value={vault.recipient_name}
-                        onChange={(e) => setVault({ ...vault, recipient_name: e.target.value })}
-                        required
-                        className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
-                      />
-                    </div>
 
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
-                        Destination Type
-                      </label>
-                      <select
-                        value={vault.delivery_type}
-                        onChange={(e) =>
-                          setVault({
-                            ...vault,
-                            delivery_type: e.target.value as "home_address" | "collection_point" | "work_address",
-                          })
-                        }
-                        className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm bg-white"
-                      >
-                        <option value="collection_point">Parcel Collection Locker / Local Shop</option>
-                        <option value="home_address">Private Home Address</option>
-                        <option value="work_address">Workplace / Safe Drop</option>
-                      </select>
-                    </div>
+                    {!showVaultForm ? (
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        {(["Home", "Work", "Host / Visiting"] as const).map((label) => {
+                          const slot = savedAddresses[label];
+                          const isDefault = defaultAddressLabel === label;
+                          const hasAddress = Boolean(
+                            slot?.address_line_1 || slot?.postcode || slot?.recipient_name
+                          );
+
+                          return (
+                            <div
+                              key={label}
+                              className={`rounded-xl border p-4 space-y-2 ${
+                                isDefault ? "border-[#23272A] bg-stone-50/70" : "border-stone-200 bg-white"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold uppercase tracking-wide text-stone-700">
+                                  {label}
+                                </span>
+                                {isDefault && (
+                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#23272A] text-[#F7F5F0]">
+                                    Default
+                                  </span>
+                                )}
+                              </div>
+
+                              {hasAddress ? (
+                                <div className="text-xs text-stone-700 space-y-0.5 leading-relaxed">
+                                  {slot.recipient_name && (
+                                    <p className="font-semibold text-stone-900">{slot.recipient_name}</p>
+                                  )}
+                                  {slot.address_line_1 && <p>{slot.address_line_1}</p>}
+                                  {(slot.city || slot.postcode) && (
+                                    <p>{[slot.city, slot.postcode].filter(Boolean).join(", ")}</p>
+                                  )}
+                                  {slot.delivery_notes && (
+                                    <p className="text-stone-500 italic">Note: {slot.delivery_notes}</p>
+                                  )}
+                                </div>
+                              ) : (
+                                <p className="text-xs text-stone-400">No address saved for this slot yet.</p>
+                              )}
+
+                              <div className="flex flex-wrap items-center gap-2 pt-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAddressLabel(label);
+                                    setVault({ ...slot });
+                                    setShowVaultForm(true);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-stone-300 text-stone-800 hover:bg-stone-100"
+                                >
+                                  Edit
+                                </button>
+
+                                {hasAddress && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const emptySlot = {
+                                        recipient_name: "",
+                                        delivery_type: "collection_point" as const,
+                                        address_line_1: "",
+                                        city: "",
+                                        postcode: "",
+                                        delivery_notes: "",
+                                      };
+                                      setSavedAddresses((prev) => ({ ...prev, [label]: emptySlot }));
+                                      if (addressLabel === label) setVault(emptySlot);
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-stone-200 text-stone-600 hover:bg-stone-100"
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+
+                                {!isDefault && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDefaultAddressLabel(label)}
+                                    className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-stone-300 text-stone-700 hover:bg-stone-100"
+                                  >
+                                    Set as Default
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="space-y-3 rounded-xl border border-stone-200 p-4 bg-white">
+                        <div className="grid sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
+                              Recipient Name (For Parcel Label Only)
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="e.g. N. Mweene"
+                              value={vault.recipient_name}
+                              onChange={(e) => setVault({ ...vault, recipient_name: e.target.value })}
+                              required
+                              className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
+                              Destination Type
+                            </label>
+                            <select
+                              value={vault.delivery_type}
+                              onChange={(e) =>
+                                setVault({
+                                  ...vault,
+                                  delivery_type: e.target.value as
+                                    | "home_address"
+                                    | "collection_point"
+                                    | "work_address",
+                                })
+                              }
+                              className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm bg-white"
+                            >
+                              <option value="collection_point">Parcel Collection Locker / Local Shop</option>
+                              <option value="home_address">Private Home Address</option>
+                              <option value="work_address">Workplace / Safe Drop</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
+                            Street Address or Locker Location
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. InPost Locker, Honor Oak Park Station"
+                            value={vault.address_line_1}
+                            onChange={(e) => setVault({ ...vault, address_line_1: e.target.value })}
+                            required
+                            className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                          />
+                        </div>
+
+                        <div className="grid sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold uppercase text-stone-600 mb-1">City</label>
+                            <input
+                              type="text"
+                              placeholder="London"
+                              value={vault.city}
+                              onChange={(e) => setVault({ ...vault, city: e.target.value })}
+                              required
+                              className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
+                              Postcode
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="SE23 1DP"
+                              value={vault.postcode}
+                              onChange={(e) => setVault({ ...vault, postcode: e.target.value })}
+                              required
+                              className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm uppercase"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
+                            Courier Instructions (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Leave at counter or send locker PIN to my email"
+                            value={vault.delivery_notes}
+                            onChange={(e) => setVault({ ...vault, delivery_notes: e.target.value })}
+                            className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-2">
+                          <button
+                            type="submit"
+                            disabled={savingVault}
+                            className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#23272A] text-[#F7F5F0] disabled:opacity-50"
+                          >
+                            {savingVault ? "Sealing Vault..." : "Save & Seal Delivery Vault"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowVaultForm(false)}
+                            className="px-4 py-2 rounded-xl text-xs font-semibold border border-stone-300 text-stone-700"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
-                      Street Address or Locker Location
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. InPost Locker, Honor Oak Park Station"
-                      value={vault.address_line_1}
-                      onChange={(e) => setVault({ ...vault, address_line_1: e.target.value })}
-                      required
-                      className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
-                    />
-                  </div>
-
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-stone-600 mb-1">City</label>
-                      <input
-                        type="text"
-                        placeholder="London"
-                        value={vault.city}
-                        onChange={(e) => setVault({ ...vault, city: e.target.value })}
-                        required
-                        className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-stone-600 mb-1">Postcode</label>
-                      <input
-                        type="text"
-                        placeholder="SE23 1DP"
-                        value={vault.postcode}
-                        onChange={(e) => setVault({ ...vault, postcode: e.target.value })}
-                        required
-                        className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm uppercase"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
-                      Courier Instructions (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Leave at counter or send locker PIN to my email"
-                      value={vault.delivery_notes}
-                      onChange={(e) => setVault({ ...vault, delivery_notes: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-sm"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={savingVault}
-                    className="w-full bg-[#23272A] hover:bg-stone-800 text-[#F7F5F0] font-bold py-3 rounded-xl transition cursor-pointer disabled:opacity-50"
-                  >
-                    {savingVault ? "Sealing Vault..." : "Save & Seal Delivery Vault"}
-                  </button>
                 </form>
               )}
             </div>
