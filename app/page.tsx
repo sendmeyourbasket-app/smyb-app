@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../utils/supabase";
 import type { User } from "@supabase/supabase-js";
-
+import { useRouter } from "next/navigation";
 interface BasketItem {
   id: string;
   basket_id: string;
@@ -104,6 +104,7 @@ interface FulfillmentUpdatePayload {
 }
 
 export default function Home() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -232,6 +233,9 @@ export default function Home() {
       const { data } = await supabase.auth.getSession();
       setUser(data.session?.user ?? null);
       setLoading(false);
+      if (!data.session?.user && activeTab !== "shared_view") {
+        router.replace("/login");
+      }
     };
 
     checkSession();
@@ -248,6 +252,11 @@ export default function Home() {
     });
 
     const params = new URLSearchParams(window.location.search);
+    if (params.get("signup") === "1") {
+      // This query flag selects the existing signup view on the home route.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsSignUp(true);
+    }
     const sharedId = params.get("basket");
     if (sharedId) {
       void fetchSingleBasket(sharedId).catch((error) => {
