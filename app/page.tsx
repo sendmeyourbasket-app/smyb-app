@@ -36,6 +36,7 @@ interface Basket {
     | "fulfilled";
   split_mode: "full" | "down_payment" | "multi_party";
   owner_contribution: number;
+  include_shipping?: boolean;
   total_amount: number;
   payer_handle: string | null;
   funded_by?: string | null;
@@ -146,6 +147,7 @@ export default function Home() {
   const [ownerContribution, setOwnerContribution] = useState("0");
   const [showRetailerLinks, setShowRetailerLinks] = useState(false);
   const [boundaryMode, setBoundaryMode] = useState<"everyone" | "link_only" | "approved_only">("link_only");
+  const [includeShipping, setIncludeShipping] = useState(false);
   const [itemTitle, setItemTitle] = useState("");
   const [itemRetailer, setItemRetailer] = useState("");
   const [itemUrl, setItemUrl] = useState("");
@@ -1917,7 +1919,25 @@ export default function Home() {
                       <span className="block h-6 w-11 rounded-full bg-stone-300 transition peer-checked:bg-[#F2994A] peer-focus-visible:ring-2 peer-focus-visible:ring-[#23272A] after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
                     </span>
                   </label>
-
+<div className="flex items-center justify-between gap-4 pt-3 border-t border-stone-200">
+                <div>
+                  <p className="text-sm font-semibold text-stone-800">
+                    Include shipping in payer&apos;s amount
+                  </p>
+                  <p className="text-xs text-stone-500">
+                    Turn on to ask the payer to cover shipping (or shipping only on split baskets).
+                  </p>
+                </div>
+                <label className="relative inline-flex cursor-pointer items-center shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={includeShipping}
+                    onChange={(e) => setIncludeShipping(e.target.checked)}
+                    className="peer sr-only"
+                  />
+                  <span className="block h-6 w-11 rounded-full bg-stone-300 transition peer-checked:bg-[#23272A]" />
+                </label>
+              </div>
                   {/* Add Items Box */}
                   <div className="bg-[#F7F5F0] p-4 rounded-xl border border-stone-200 space-y-3">
                     <p className="text-xs font-bold uppercase text-stone-700">Add Store Items</p>
