@@ -894,7 +894,7 @@ export default function Home() {
             <div className="flex items-center justify-between border-b border-stone-100 pb-4 mb-4">
               <div>
                 <span className="text-xs uppercase tracking-wider font-bold text-[#F2994A]">
-                  Zero-Exposure Payer View
+                  Shared Basket Preview
                 </span>
                 <h2 className="text-xl font-bold mt-1">{sharedBasket.title}</h2>
                 <p className="text-sm text-stone-500">
@@ -916,7 +916,7 @@ export default function Home() {
             <div className="bg-[#23272A] text-[#F7F5F0] rounded-xl p-4 mb-5 text-sm flex items-start gap-3">
               <span className="text-lg">🛡️</span>
               <div>
-                <p className="font-semibold text-[#F2994A]">Two-Way Privacy Shield Active</p>
+                <p className="font-semibold text-[#F2994A]">Privacy Protected Checkout</p>
                 <p className="text-stone-300 text-xs mt-0.5">
                   Recipient delivery vault is sealed at the database level. Payer card and store account details remain
                   completely private.
