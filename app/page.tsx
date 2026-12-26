@@ -923,7 +923,19 @@ export default function Home() {
                 </p>
               </div>
             </div>
-
+{!user && (
+            <div className="mb-4 p-3 rounded-xl border border-stone-200 bg-stone-50 flex items-center justify-between gap-3 text-sm">
+              <span className="text-stone-600">
+                Have an SMYB account? Sign in to keep your baskets in one place.
+              </span>
+              <a
+                href={`/login?next=${encodeURIComponent(`/?basket=${sharedBasket.id}`)}`}
+                className="shrink-0 font-semibold text-[#23272A] hover:underline"
+              >
+                Sign in
+              </a>
+            </div>
+          )}
             {(isBasketFunded(sharedBasket) || sharedBasket.status === "fulfilled") && (
               <div className="mb-4 p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 text-xs text-stone-700 space-y-1">
                 <p className="font-semibold text-emerald-950">
