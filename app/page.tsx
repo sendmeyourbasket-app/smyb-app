@@ -1015,6 +1015,9 @@ export default function Home() {
                     ? "0.00"
                     : (Number(sharedBasket.total_amount) - Number(sharedBasket.owner_contribution)).toFixed(2)}
                 </p>
+                <p className="text-xs text-stone-500 mt-1">
+            Shipping: Estimated separately at checkout (not included in item subtotal).
+          </p>
               </div>
 
               {!isBasketFunded(sharedBasket) ? (
