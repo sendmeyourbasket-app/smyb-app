@@ -137,6 +137,36 @@ export default function Home() {
     postcode: "",
     delivery_notes: "",
   });
+ const [addressLabel, setAddressLabel] = useState<"Home" | "Work" | "Host / Visiting">("Home");
+  const [defaultAddressLabel, setDefaultAddressLabel] = useState<"Home" | "Work" | "Host / Visiting">("Home");
+  const [savedAddresses, setSavedAddresses] = useState<
+    Record<"Home" | "Work" | "Host / Visiting", typeof vault>
+  >({
+    Home: {
+      recipient_name: "",
+      delivery_type: "collection_point",
+      address_line_1: "",
+      city: "",
+      postcode: "",
+      delivery_notes: "",
+    },
+    Work: {
+      recipient_name: "",
+      delivery_type: "work_address",
+      address_line_1: "",
+      city: "",
+      postcode: "",
+      delivery_notes: "",
+    },
+    "Host / Visiting": {
+      recipient_name: "",
+      delivery_type: "collection_point",
+      address_line_1: "",
+      city: "",
+      postcode: "",
+      delivery_notes: "",
+    },
+  }); 
   const [vaultSaved, setVaultSaved] = useState(false);
   const [savingVault, setSavingVault] = useState(false);
   const [vaultStatusMsg, setVaultStatusMsg] = useState<string | null>(null);
@@ -305,13 +335,17 @@ export default function Home() {
   }, [fetchSingleBasket, fetchUserBaskets]);
 
   useEffect(() => {
-    if (user) {
-      fetchUserBaskets();
-      fetchUserVault();
-    } else {
-      setBaskets([]);
-      setVaultSaved(false);
-    }
+    const loadUserData = async () => {
+      if (user) {
+        await fetchUserBaskets();
+        await fetchUserVault();
+      } else {
+        setBaskets([]);
+        setVaultSaved(false);
+      }
+    };
+
+    void loadUserData();
   }, [user, fetchUserBaskets, fetchUserVault]);
 
   const userHandle =
@@ -2063,21 +2097,44 @@ export default function Home() {
 
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div className="flex flex-wrap gap-2">
-            {(["Home", "Work", "Host / Visiting"] as const).map((label) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setVault({ ...vault, recipient_name: label })}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
-                  vault.recipient_name === label
-                    ? "bg-[#23272A] text-[#F7F5F0] border-[#23272A]"
-                    : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+                      {(["Home", "Work", "Host / Visiting"] as const).map((label) => {
+                        const isActive = addressLabel === label;
+                        const isDefault = defaultAddressLabel === label;
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => {
+                              setSavedAddresses((prev) => ({
+                                ...prev,
+                                [addressLabel]: vault,
+                              }));
+                              setAddressLabel(label);
+                              setVault({
+                                ...savedAddresses[label],
+                                recipient_name: savedAddresses[label]?.recipient_name || label,
+                              });
+                            }}
+                            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                              isActive
+                                ? "bg-[#23272A] text-[#F7F5F0] border-[#23272A]"
+                                : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                            }`}
+                          >
+                            {label}
+                            {isDefault ? " (Default)" : ""}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => setDefaultAddressLabel(addressLabel)}
+                        disabled={defaultAddressLabel === addressLabel}
+                        className="px-3 py-1.5 rounded-full text-xs font-semibold border border-stone-300 text-stone-700 disabled:opacity-50"
+                      >
+                        {defaultAddressLabel === addressLabel ? "Default selected" : "Set as Default"}
+                      </button>
+                    </div>
                     <div>
                       <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
                         Recipient Name (For Parcel Label Only)
